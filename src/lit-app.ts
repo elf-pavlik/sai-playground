@@ -1,5 +1,8 @@
-import {LitElement, html, css} from 'lit'
-import {customElement, property} from 'lit/decorators.js'
+import { LitElement, html, css } from 'lit'
+import { customElement, property } from 'lit/decorators.js'
+import { testQuery } from './store'
+
+testQuery()
 
 const registrations = [
   { name: 'calendars', icon: '🗓️' },
@@ -12,7 +15,7 @@ const itemsCount = 7
 @customElement('sai-instance')
 export class Instance extends LitElement {
   static styles = [
-      css`
+    css`
           .data-instance {
               padding: 0.3rem;
           }
@@ -34,7 +37,7 @@ export class Instance extends LitElement {
 @customElement('sai-registration')
 export class Registration extends LitElement {
   static styles = [
-      css`
+    css`
           .registration {
               border: 1px solid white;
               margin: 0.15rem;
@@ -61,8 +64,8 @@ export class Registration extends LitElement {
 
 @customElement('sai-registry')
 export class Registry extends LitElement {
-    static styles = [
-        css`
+  static styles = [
+    css`
             :host {
                 margin: 2rem;
             }
@@ -78,10 +81,10 @@ export class Registry extends LitElement {
               background: #7c4dff;
             }
         `
-    ]
+  ]
 
-    render() {
-      return html`
+  render() {
+    return html`
         <div class="hexagon"></div>
         <div class="registry">
           ${registrations.map((registration) => html`
@@ -92,13 +95,13 @@ export class Registry extends LitElement {
           `)}
         </div>
       `
-    }
+  }
 }
 
 @customElement('sai-domain')
 export class Domain extends LitElement {
   static styles = [
-      css`
+    css`
           :host {
               margin: 2rem;
           }
@@ -144,20 +147,20 @@ const agents = [
 
 @customElement('lit-app')
 export class Playground extends LitElement {
-    static styles = [
-        css`
+  static styles = [
+    css`
             :host {
                 display: flex;
             }
         `
-    ]
+  ]
 
-    render() {
-      return agents.map(agent => html`
+  render() {
+    return agents.map(agent => html`
         <sai-domain
           name=${agent.name}
           icon=${agent.icon}
         ></sai-domain>
       `)
-    }
+  }
 }
