@@ -2,14 +2,19 @@ import { QueryEngine } from "@comunica/query-sparql-rdfjs";
 import { JsonLdParser } from "jsonld-streaming-parser"
 import { Store } from "n3"
 import { promisifyEventEmitter } from 'event-emitter-promisify'
-import { data } from './data/index'
+import { data, context, interop, agents } from './data/index'
 
-const prefix = {
-  interop: 'http://www.w3.org/ns/solid/interop#',
+const ns = {
+  [interop.DataGrant]: `${context.interop}${interop.DataGrant}`,
+  [interop.dataOwner]: `${context.interop}${interop.dataOwner}`,
 }
-const interop = {
-  DataGrant: `${prefix.interop}DataGrant`,
-}
+
+const queryDataGrants = `
+  CONSTRUCT WHERE {?s ?p <${ns.DataGrant}> }
+`
+const queryAliceDataOwner = `
+  CONSTRUCT WHERE {?s <${ns.dataOwner}> <${agents.alice.id}> }
+`
 
 export async function testQuery() {
   const store = new Store();
@@ -18,10 +23,7 @@ export async function testQuery() {
   parser.end();
   await promisifyEventEmitter(store.import(parser));
   const engine = new QueryEngine()
-  const query = `
-    CONSTRUCT WHERE {?s ?p <${interop.DataGrant}> }
-  `
-  const result = await engine.queryQuads(query, { sources: [store] })
-  console.log(await result.toArray())
+  const result = await engine.queryQuads(queryAliceDataOwner, { sources: [store] })
+  console.log('SPARQL', await result.toArray())
 }
 

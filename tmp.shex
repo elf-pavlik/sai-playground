@@ -1,0 +1,81 @@
+PREFIX ex: <http://example.org/#>
+PREFIX con: <https://raw.githubusercontent.com/solid/catalog/refs/heads/main/v2/catalog-skos.ttl#>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+ex:Service {
+(    ex:name xsd:string{1,1};
+      ex:description xsd:string?;
+      ex:contactEmail xsd:string?;
+      ex:logo xsd:anyURI?;
+      ex:landingPage xsd:anyURI?;
+      ex:serviceEndpoint xsd:anyURI?;
+      ex:provider xsd:string*;
+      ex:socialKeyword xsd:string*;
+      ex:serviceBackend xsd:string*;
+      ex:serviceFrontend xsd:string*;
+      ex:serviceAudience xsd:string?)
+}
+ex:Product {
+(    ex:name xsd:string{1,1};
+      ex:partOf xsd:string*;
+      ex:contactEmail xsd:string?;
+      ex:description xsd:string?;
+      ex:clientID xsd:string?;
+      ex:logo xsd:anyURI?;
+      ex:landingPage xsd:anyURI?;
+      ex:webAppEndpoint xsd:anyURI?;
+      ex:provider xsd:string*;
+      ex:socialKeyword xsd:string*;
+      ex:technicalKeyword xsd:string*)
+}
+ex:Organization {
+(    ex:name xsd:string{1,1};
+      ex:contactEmail xsd:string?;
+      ex:description xsd:string?;
+      ex:logo xsd:anyURI?;
+      ex:landingPage xsd:anyURI?;
+      ex:socialKeyword xsd:string*;
+      ex:resourcesWanted xsd:string*;
+      ex:resourcesOffered xsd:string*)
+}
+ex:Person {
+(    ex:name xsd:string{1,1};
+      ex:contactEmail xsd:string?;
+      ex:webid xsd:string?;
+      ex:forumHandle xsd:string?;
+      ex:matrixHandle xsd:string?;
+      ex:description xsd:string?;
+      ex:image xsd:anyURI?;
+      ex:landingPage xsd:anyURI?;
+      ex:resourcesWanted xsd:string*;
+      ex:resourcesOffered xsd:string*)
+}
+ex:Specification {
+(    ex:name xsd:string{1,1};
+      ex:description xsd:string?;
+      ex:landingPage xsd:anyURI?)
+}
+ex:Ontology {
+(    ex:name xsd:string{1,1};
+      ex:description xsd:string?;
+      ex:namespaceURI xsd:anyURI?;
+      ex:prefix xsd:string?)
+}
+ex:LearningResource {
+(    ex:name xsd:string{1,1};
+      ex:description xsd:string?;
+      ex:about xsd:anyURI?;
+      ex:technicalKeyword xsd:string*;
+      ex:landingPage xsd:anyURI?)
+}
+ex:Event {
+(    ex:name xsd:string{1,1};
+      ex:description xsd:string?;
+      ex:about xsd:anyURI?;
+      ex:provider xsd:anyURI?;
+      ex:schedule xsd:string?;
+      ex:provider xsd:anyURI?;
+      ex:videoCallPage xsd:anyURI?;
+      ex:landingPage xsd:anyURI?)
+}

@@ -9,6 +9,7 @@ export enum interop {
   registeredShapeTree = 'registeredShapeTree',
   hasDataRegistration = 'hasDataRegistration',
   accessMode = 'accessMode',
+  hasDataInstance = 'hasDataInstance',
 }
 
 export enum ex {

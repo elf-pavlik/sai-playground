@@ -1,29 +1,58 @@
 import { LitElement, html, css } from 'lit'
 import { customElement, property } from 'lit/decorators.js'
+import { SignalWatcher, signal } from '@lit-labs/signals';
+import { agents, grants } from './data'
+import { interop } from './data/interop'
 import { testQuery } from './store'
 
 testQuery()
 
-const registrations = [
-  { name: 'calendars', icon: '🗓️' },
-  { name: 'events', icon: '📆' },
-  { name: 'videos', icon: '🎬' },
-]
+const allowList = signal([])
 
-const itemsCount = 7
+type Grant = typeof grants[number]
+
+function findApplicableGrant(instanceId: string, registrationId: string): Grant | undefined {
+  // TODO: what if more grants match?
+  const grant = grants.find(grant => grant.hasDataRegistration === registrationId)
+  if (!grant) return
+  if (grant[interop.scopeOfGrant] === interop.AllFromRegistry) return grant
+  if (grant[interop.scopeOfGrant] === interop.SelectedFromRegistry) {
+    if (grant?.[interop.hasDataInstance].includes(instanceId)) return grant
+  }
+}
+function calculateAllowList(grant: Grant): string[] {
+  const registration = Object.values(agents).flatMap(agent => Object.values(agent.storage)).flatMap(storage => Object.values(storage.registration)).find(reg => reg.id === grant.hasDataRegistration)
+  if (!registration) return []
+
+  return registration.instances.filter(instance => findApplicableGrant(instance, registration.id)?.id === grant.id)
+}
+
+function selectGrant(grant: Grant): void {
+  const newAllowList = calculateAllowList(grant)
+  allowList.set(newAllowList)
+}
+
+const registrations = {
+  calendar: { icon: '🗓️' },
+  event: { icon: '📆' },
+  video: { icon: '🎬' },
+}
 
 @customElement('sai-instance')
-export class Instance extends LitElement {
+export class InstanceComponent extends LitElement {
   static styles = [
     css`
+          :host([allowed]) {
+              background: green;
+          }
           .data-instance {
               padding: 0.3rem;
           }
       `
   ]
 
-  @property() id
-  @property() icon
+  @property() icon: string | undefined
+  @property({ type: Boolean, reflect: true }) allowed: boolean = false
 
   render() {
     return html`
@@ -35,26 +64,31 @@ export class Instance extends LitElement {
 }
 
 @customElement('sai-registration')
-export class Registration extends LitElement {
+export class RegistrationComponent extends SignalWatcher(LitElement) {
   static styles = [
     css`
           .registration {
               border: 1px solid white;
               margin: 0.15rem;
+              display: flex;
+              flex-direction: column;
+              /* height: 100%; */
+              height: 15rem;
           }
       `
   ]
 
-  @property() name
-  @property() icon
+  @property() name: string | undefined
+  @property() count: { size: numer, instances: string[] } | undefined
 
   render() {
     return html`
       <div class="registration">
-        ${Array.from(Array(itemsCount)).map((_, index) => html`
+        ${this.data.instances.map((id) => html`
           <sai-instance
-            id="${index}"
-            icon="${this.icon}"
+            .allowed=${allowList.get().includes(id)}
+            id="${id}"
+            icon="${registrations[this.name].icon}"
           ></sai-instance>
         `)}
       </div>
@@ -63,7 +97,7 @@ export class Registration extends LitElement {
 }
 
 @customElement('sai-registry')
-export class Registry extends LitElement {
+export class RegistryComponent extends LitElement {
   static styles = [
     css`
             :host {
@@ -79,18 +113,22 @@ export class Registry extends LitElement {
               aspect-ratio: 1/cos(30deg);
               clip-path: polygon(50% -50%,100% 50%,50% 150%,0 50%);
               background: #7c4dff;
+              text-align: center;
+              line-height: 4rem;
             }
         `
   ]
 
   render() {
+    const storage = Object.values(agents).flatMap(a => Object.values(a.storage)).find(s => s.id === this.id)
     return html`
-        <div class="hexagon"></div>
+        <div class="hexagon">${storage?.name}</div>
         <div class="registry">
-          ${registrations.map((registration) => html`
+          ${Object.entries(storage?.registration).map(([name, registration]) => html`
+            <span>${registration.name}</span>
             <sai-registration
-              name="${registration.name}"
-              icon="${registration.icon}"
+              name="${name}"
+              .data="${registration}"
             > </sai-registration>
           `)}
         </div>
@@ -99,18 +137,14 @@ export class Registry extends LitElement {
 }
 
 @customElement('sai-domain')
-export class Domain extends LitElement {
+export class DomainComponent extends LitElement {
   static styles = [
     css`
           :host {
               margin: 2rem;
           }
           h3 {
-            color: white;
             font-size: 1.5rem;
-            font-family: "Itim", cursive;
-            font-weight: 400;
-            font-style: normal;
             margin: 0;
             text-align: center;
           }
@@ -120,47 +154,96 @@ export class Domain extends LitElement {
       `
   ]
 
-  @property() name
-  @property() icon
+  @property() agent: string | undefined
 
   render() {
+    const agentData = Object.values(agents).find(a => a.id === this.agent)
     return html`
-      <h3>${this.icon} ${this.name}</h3>
+      <h3>${agentData?.icon} ${agentData?.name}</h3>
       <div class="servers">
-        <sai-registry></sai-registry>
-        <sai-registry></sai-registry>
+        ${Object.values(agentData?.storage || {}).map(storage => html`
+          <sai-registry id="${storage.id}"></sai-registry>
+        `)}
       </div>
     `
   }
 }
 
-const agents = [
-  {
-    name: 'Alice',
-    icon: '👩‍🦰',
-  },
-  {
-    name: 'Bob',
-    icon: '🧔‍♂️',
-  },
-]
+@customElement('sai-grant')
+export class GrantComponent extends LitElement {
 
-@customElement('lit-app')
-export class Playground extends LitElement {
   static styles = [
     css`
-            :host {
-                display: flex;
-            }
-        `
+      :host {
+        padding: 1rem;
+        border: 1px solid;
+        border-radius: 0.5rem;
+        user-select: none;
+      }
+      :host(:hover) {
+        border-color: green;
+      }
+      ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+      }
+      em {
+        font-size: 0.8rem;
+      }
+    `
+  ]
+
+  @property() grant?: { id: string }
+
+  render() {
+    if (!this.grant) return
+    const dataOwner = Object.values(agents).find(agent => agent.id === this.grant[interop.dataOwner])!
+    const grantee = Object.values(agents).find(agent => agent.id === this.grant[interop.grantee])!
+    const storage = Object.values(agents).flatMap(agent => Object.values(agent.storage)).find(storage => storage.id === this.grant[interop.registry])!
+    return html`
+      <ul>
+        <li><em>owner:</em> ${dataOwner.icon} ${dataOwner.name}</li>
+        <li><em>grantee:</em> ${grantee.icon} ${grantee.name}</li>
+        <li><em>storage:</em> ${storage.name}</li>
+      </ul>
+    `
+  }
+}
+
+@customElement('lit-app')
+export class PlaygroundComponent extends LitElement {
+  static styles = [
+    css`
+    #grants {
+      display: flex;
+    }
+    #domains {
+      display: flex;
+    }
+    sai-grant {
+      margin: 0 0.5rem;
+    }
+    `
   ]
 
   render() {
-    return agents.map(agent => html`
-        <sai-domain
-          name=${agent.name}
-          icon=${agent.icon}
-        ></sai-domain>
-      `)
+    return html`
+      <div id="grants">
+        ${grants.map(grant => html`
+          <sai-grant
+            @click=${() => selectGrant(grant)}
+            .grant=${grant}
+          ></sai-grant>
+        `)}
+      </div>
+      <div id="domains">
+        ${Object.values(agents).map(agent => html`
+          <sai-domain
+            agent="${agent.id}"
+          ></sai-domain>
+        `)}
+      </div>
+    `
   }
 }

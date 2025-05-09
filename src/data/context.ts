@@ -1,42 +1,54 @@
+import { interop } from "./interop"
+
 export const context = {
   id: '@id',
   type: '@type',
-  '@vocab': 'http://www.w3.org/ns/solid/interop#',
+  interop: 'http://www.w3.org/ns/solid/interop#',
+  '@vocab': 'interop',
+  schema: 'https://schema.org',
   xsd: 'http://www.w3.org/2001/XMLSchema#',
-  AllFromRegistry: {
-    '@id': 'interop:AllFromRegistry',
+  ex: 'http://ns.example/#',
+  agents: {
+    '@id': 'ex:agents',
+    '@container': '@index',
+  },
+  storage: {
+    '@id': 'ex:storage',
+    '@container': '@index',
+  },
+  name: {
+    '@id': 'schema:name',
+    '@type': 'xsd:string',
+  },
+  icon: {
+    '@id': 'schema:icon',
+    '@type': 'xsd:string',
+  },
+  [interop.AllFromRegistry]: {
     '@type': '@id',
   },
-  SelectedFromRegistry: {
-    '@id': 'interop:SelectedFromRegistry',
+  [interop.SelectedFromRegistry]: {
     '@type': '@id',
   },
-  dataOwner: {
-    '@id': 'interop:dataOwner',
+  [interop.dataOwner]: {
     '@type': '@id',
   },
-  grantee: {
-    '@id': 'interop:grantee',
+  [interop.grantee]: {
     '@type': '@id',
   },
-  scopeOfGrant: {
-    '@id': 'interop:scopeOfGrant',
+  [interop.scopeOfGrant]: {
     '@type': '@id',
   },
-  registry: {
-    '@id': 'interop:registry',
+  [interop.registry]: {
     '@type': '@id',
   },
-  registeredShapeTree: {
-    '@id': 'interop:registeredShapeTree',
+  [interop.registeredShapeTree]: {
     '@type': '@id',
   },
-  hasDataRegistration: {
-    '@id': 'interop:hasDataRegistration',
+  [interop.hasDataRegistration]: {
     '@type': '@id',
   },
-  accessMode: {
-    '@id': 'interop:accessMode',
+  [interop.accessMode]: {
     '@type': '@id',
     '@container': '@set',
   },
