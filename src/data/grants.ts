@@ -57,6 +57,20 @@ export const grants = [
     [interop.hasDataInstance]: [agents.alice.storage.work.registration.calendar.instances[1]],
   },
   {
+    id: 'https://auth.alice.example/zkm',
+    type: interop.DelegatedDataGrant,
+    [interop.dataOwner]: agents.bob.id,
+    [interop.grantedBy]: agents.alice.id,
+    [interop.grantee]: apps.lazy.id,
+    [interop.registry]: agents.bob.storage.pod.id,
+    [interop.hasDataRegistration]: agents.bob.storage.pod.registration.calendar.id,
+    [interop.scopeOfGrant]: interop.SelectedFromRegistry,
+    [interop.hasDataInstance]: [
+      agents.bob.storage.pod.registration.calendar.instances[1],
+      agents.bob.storage.pod.registration.calendar.instances[4],
+    ],
+  },
+  {
     id: 'https://auth.bob.example/ajp',
     type: interop.DelegatedDataGrant,
     [interop.dataOwner]: agents.acme.id,

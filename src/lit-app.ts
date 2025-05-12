@@ -3,11 +3,7 @@ import { customElement, property } from 'lit/decorators.js'
 import { SignalWatcher, signal } from '@lit-labs/signals';
 import { agents, apps, grants } from './data'
 import { interop } from './data/interop'
-import { testQuery } from './store'
 
-testQuery()
-
-console.log(filterAgentGrant((apps.solical)))
 const endUser = signal(agents.bob)
 const application = signal(apps.solical)
 const agentGrants = signal(filterAgentGrant(endUser.get()))
@@ -19,6 +15,10 @@ type Agent = typeof agents[string]
 
 function filterAgentGrant(agent: Agent): Grant[] {
   return grants.filter(grant => grant.grantee === agent.id)
+}
+
+function filterApplicationGrant(agent: Agent, app: Agent): Grant[] {
+  return grants.filter(grant => grant.grantedBy === agent.id && grant.grantee === app.id)
 }
 
 function findUpstreamGrant(grant: Grant): Grant | undefined {
@@ -50,27 +50,36 @@ function findApplicableGrant(instanceId: string, registrationId: string, endUser
     if (grant?.[interop.hasDataInstance].includes(instanceId)) return grant
   }
 }
-function calculateAllowList(grant: Grant, endUser: Agent): string[] {
+
+function checkAccess(instanceId: string, registrationId: string, grant: Grant): Grant | undefined {
+  if (!grant) return
+  if (grant[interop.scopeOfGrant] === interop.AllFromRegistry) return grant
+  if (grant[interop.scopeOfGrant] === interop.SelectedFromRegistry) {
+    if (grant?.[interop.hasDataInstance].includes(instanceId)) return grant
+  }
+}
+function calculateAllowList(grant: Grant): string[] {
   const registration = Object.values(agents).flatMap(agent => Object.values(agent.storage)).flatMap(storage => Object.values(storage.registration)).find(reg => reg.id === grant.hasDataRegistration)
   if (!registration) return []
 
-  return registration.instances.filter(instance => findApplicableGrant(instance, registration.id, endUser)?.id === grant.id)
+  return registration.instances.filter(instance => checkAccess(instance, registration.id, grant))
 }
 
 function selectGrant(grant: Grant): void {
-  const newAllowList = calculateAllowList(grant, application.get())
+  const newAllowList = calculateAllowList(grant)
   allowList.set(newAllowList)
 }
 
 function selectAgent(agent: Agent): void {
   endUser.set(agent)
   agentGrants.set(filterAgentGrant(agent))
+  applicationGrants.set(filterApplicationGrant(agent, application.get()))
   allowList.set([])
 }
 
 function selectApplication(app: Agent): void {
   application.set(app)
-  applicationGrants.set(filterAgentGrant(app))
+  applicationGrants.set(filterApplicationGrant(endUser.get(), app))
   allowList.set([])
 }
 
@@ -143,15 +152,18 @@ export class RegistryComponent extends LitElement {
   static styles = [
     css`
             :host {
-                margin: 2rem;
+                width: 9rem;
+                padding: 1rem;
+                margin: 1rem;
             }
             .registry {
                 display: flex;
+                justify-content: center;
                 margin-top: 1rem;
             }
             .hexagon {
               height: 4rem;
-              margin: 1rem;
+              margin: auto;
               aspect-ratio: 1/cos(30deg);
               clip-path: polygon(50% -50%,100% 50%,50% 150%,0 50%);
               background: #7c4dff;
@@ -182,11 +194,9 @@ export class RegistryComponent extends LitElement {
 export class DomainComponent extends LitElement {
   static styles = [
     css`
-          :host {
-              margin: 2rem;
-          }
           .servers {
               display: flex;
+              justify-content: center;
           }
       `
   ]
@@ -242,11 +252,12 @@ export class GrantComponent extends LitElement {
   static styles = [
     css`
       :host {
+        width: 9rem;
         padding: 1rem;
+        margin: 1rem;
         border: 1px solid;
         border-radius: 0.5rem;
         user-select: none;
-        width: 9rem;
       }
       :host(.interactive:hover) {
         border-color: green;
@@ -260,10 +271,17 @@ export class GrantComponent extends LitElement {
       em {
         font-size: 0.8rem;
       }
+      .secondary {
+        color: grey;
+      }
     `
   ]
 
-  @property() grant?: { id: string }
+  @property() grant?: Grant
+
+  scopeLabel(scope: string) {
+    return scope === interop.AllFromRegistry ? 'All' : 'Selected'
+  }
 
   render() {
     if (!this.grant) return
@@ -273,10 +291,11 @@ export class GrantComponent extends LitElement {
     const storage = Object.values(agents).flatMap(agent => Object.values(agent.storage)).find(storage => storage.id === this.grant[interop.registry])!
     return html`
       <ul>
-        <li><em>grantee:</em> ${grantee.icon} ${grantee.name}</li>
+        <li class="secondary"><em>owner:</em> ${dataOwner.icon} ${dataOwner.name}</li>
+        <li class="secondary"><em>storage:</em> ${storage.name}</li>
         <li><em>grantedBy:</em> ${grantedBy.icon} ${grantedBy.name}</li>
-        <li><em>owner:</em> ${dataOwner.icon} ${dataOwner.name}</li>
-        <li><em>storage:</em> ${storage.name}</li>
+        <li><em>grantee:</em> ${grantee.icon} ${grantee.name}</li>
+        <li><em>scope:</em> ${this.scopeLabel(this.grant.scopeOfGrant)}</li>
       </ul>
     `
   }
@@ -286,47 +305,87 @@ export class GrantComponent extends LitElement {
 export class PlaygroundComponent extends SignalWatcher(LitElement) {
   static styles = [
     css`
+    .grid {
+      display: grid;
+      grid-template-columns: 2fr 2fr 1fr;
+      column-gap: 2rem;
+    }
+    .row {
+      height: 10rem;
+    }
     .agents {
       display: flex;
+      justify-content: center;
     }
     .grants {
       display: flex;
-      margin: 1rem 0;
+      justify-content: center;
     }
-    #delegation {
+    .chain {
       display: flex;
+      /* flex-direction: column; */
     }
-    #chain {
-      display: flex;
-      flex-direction: column;
-    }
-    #domains {
-      display: flex;
-    }
-    sai-grant {
-      margin: 0 0.5rem;
+    .empty {
+        width: 9rem;
+        padding: 1rem;
+        margin: 1rem;
     }
     `
   ]
 
+  renderGrant(agent: Agent, storage: any, grants: Grant[]) {
+    const grant = grants.find(grant => grant.dataOwner === agent.id && grant.registry === storage.id)
+    if (!grant) return html`<div class="empty"></div>`
+    return html`
+      <sai-grant
+        @click=${() => selectGrant(grant)}
+        class="interactive"
+        .grant=${grant}
+      ></sai-grant>
+    `
+  }
+
+  renderChain(agent: Agent, storage: any, grants: Grant[]) {
+    const grant = grants.find(grant => grant.dataOwner === agent.id && grant.registry === storage.id)
+    if (!grant) return html`<div class="empty"></div>`
+    return html`
+      <div class="chain">
+        ${determineDelegationChain(grant).map(g => html`
+          <sai-grant
+            @click=${() => selectGrant(g)}
+            class="interactive"
+            .grant=${g}
+          ></sai-grant>
+        `)}
+      </div>
+    `
+  }
+
   render() {
     return html`
-      <div class="agents">
-        ${Object.values(apps).map(app => html`
+      <div class="grid">
+        ${Object.values(agents).map(agent => html`
           <sai-agent
-            @click=${() => selectApplication(app)}
-            .agent=${app}
-            .selected=${application.get().id === app.id}
+            .agent=${agent}
           ></sai-agent>
         `)}
       </div>
-      <div class="grants">
-        ${applicationGrants.get().map(grant => html`
-          <sai-grant
-            @click=${() => selectGrant(grant)}
-            class="interactive"
-            .grant=${grant}
-          ></sai-grant>
+      <div class="grid row">
+        ${Object.values(agents).map(agent => html`
+          <div class="grants">
+            ${Object.values(agent.storage).map(storage => html`
+              ${this.renderChain(agent, storage, agentGrants.get())}
+            `)}
+          </div>
+        `)}
+      </div>
+      <div class="grid row">
+        ${Object.values(agents).map(agent => html`
+          <div class="grants">
+            ${Object.values(agent.storage).map(storage => html`
+              ${this.renderGrant(agent, storage, agentGrants.get())}
+            `)}
+          </div>
         `)}
       </div>
       <div class="agents">
@@ -338,29 +397,25 @@ export class PlaygroundComponent extends SignalWatcher(LitElement) {
           ></sai-agent>
         `)}
       </div>
-      <div class="grants">
-        ${agentGrants.get().map(grant => html`
-          <sai-grant
-            @click=${() => selectGrant(grant)}
-            class="interactive"
-            .grant=${grant}
-          ></sai-grant>
-        `)}
-      </div>
-      <div id="delegation">
-        ${agentGrants.get().map(grant => html`
-          <div id="chain">
-            ${determineDelegationChain(grant).map(g => html`
-              <sai-grant
-                @click=${() => selectGrant(g)}
-                class="interactive"
-                .grant=${g}
-              ></sai-grant>
+      <div class="grid row">
+        ${Object.values(agents).map(agent => html`
+          <div class="grants">
+            ${Object.values(agent.storage).map(storage => html`
+              ${this.renderGrant(agent, storage, applicationGrants.get())}
             `)}
           </div>
         `)}
       </div>
-      <div id="domains">
+      <div class="agents">
+        ${Object.values(apps).map(app => html`
+          <sai-agent
+            @click=${() => selectApplication(app)}
+            .agent=${app}
+            .selected=${application.get().id === app.id}
+          ></sai-agent>
+        `)}
+      </div>
+      <div class="grid">
         ${Object.values(agents).map(agent => html`
           <sai-domain
             agent="${agent.id}"

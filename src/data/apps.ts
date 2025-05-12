@@ -5,8 +5,8 @@ export const apps = {
     icon: '🎯',
   },
   lazy: {
-    id: 'https://lazyagenda.example',
-    name: 'LazyAgenda',
+    id: 'https://lazy.example',
+    name: 'LaZzzy',
     icon: '🦥',
   },
 }
