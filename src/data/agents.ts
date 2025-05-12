@@ -1,4 +1,29 @@
 const snippet = {
+  acme: {
+    id: 'https://acme.example',
+    name: 'ACME',
+    icon: '🏢',
+    storage: {
+      rnd: {
+        id: 'https://rnd.acme.example/',
+        name: 'rnd',
+        registration: {
+          calendar: { size: 5 },
+          event: { size: 4 },
+          video: { size: 7 },
+        },
+      },
+      hr: {
+        id: 'https://hr.acme.example/',
+        name: 'hr',
+        registration: {
+          calendar: { size: 6 },
+          event: { size: 5 },
+          video: { size: 4 },
+        },
+      },
+    }
+  },
   alice: {
     id: 'https://alice.example',
     name: 'Alice',

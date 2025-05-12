@@ -1,9 +1,12 @@
 export enum interop {
   DataGrant = 'DataGrant',
+  DelegatedDataGrant = 'DelegatedDataGrant',
+  ApplicationGrant = 'ApplicationGrant',
   AllFromRegistry = 'AllFromRegistry',
   SelectedFromRegistry = 'SelectedFromRegistry',
   dataOwner = 'dataOwner',
   grantee = 'grantee',
+  grantedBy = 'grantedBy',
   scopeOfGrant = 'scopeOfGrant',
   registry = 'registry',
   registeredShapeTree = 'registeredShapeTree',
