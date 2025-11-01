@@ -1,3 +1,3 @@
-# sai-playground
+# SAI Playground
 
-Playground for SAI
+Simple app to visualize SAI access control and delegation.
